@@ -17,15 +17,28 @@ jobs:
           mv templates ~/.local/share/godot/export_templates/4.3.stable
       - name: Signing key and settings
         run: |
-          keytool -genkeypair -keystore $HOME/debug.keystore -alias androiddebugkey -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US"
-          printf '[gd_resource type="EditorSettings" format=3]\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$JAVA_HOME" "$ANDROID_HOME" "$HOME/debug.keystore" > ~/.config/godot/editor_settings-4.3.tres
+          keytool -genkeypair -keyalg RSA \
+            -validity 9999 \
+            -keystore $HOME/debug.keystore \
+            -alias androiddebugkey \
+            -storepass android \
+            -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US"
+          F=~/.config/godot/editor_settings-4.3.tres
+          A=export/android
+          echo '[gd_resource type="EditorSettings" format=3]' > $F
+          echo '[resource]' >> $F
+          echo "$A/java_sdk_path = \"$JAVA_HOME\"" >> $F
+          echo "$A/android_sdk_path = \"$ANDROID_HOME\"" >> $F
+          echo "$A/debug_keystore = \"$HOME/debug.keystore\"" >> $F
+          echo "$A/debug_keystore_user = \"androiddebugkey\"" >> $F
+          echo "$A/debug_keystore_pass = \"android\"" >> $F
       - name: Build
-        timeout-minutes: 25
         run: |
-          unzip -q -o RomeGodot.zip -d game
-          python3 -u game/getmap.py
-          ./Godot_v4.3-stable_linux.x86_64 --headless --rendering-driver opengl3 --path game --import --quit
-          ./Godot_v4.3-stable_linux.x86_64 --headless --rendering-driver opengl3 --path game --export-debug "Android" "$PWD/RomeDrive.apk"
+          unzip -o RomeGodot.zip -d game
+          python3 game/getmap.py
+          ./Godot_v4.3-stable_linux.x86_64 --headless --path game --import
+          ./Godot_v4.3-stable_linux.x86_64 --headless --path game --export-debug Android $PWD/RomeDrive.apk
           test -f RomeDrive.apk
       - uses: actions/upload-artifact@v4
         with:
